@@ -44,3 +44,4 @@ The above way of protecting private keys is called security by obscurity. The pr
 
 Solution
 -------------
+![](https://github.com/rhonnava/notary_proposal/blob/master/NewFlow.png)
