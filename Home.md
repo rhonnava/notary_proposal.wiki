@@ -62,7 +62,14 @@ As we see, there is a need to protect the passphrase. There are several options,
 PKCS11 is a standard interface to integrate with a wide variety of cryptographic tokens. However, procuring hardware is expensive and also involves more steps to install if not using an a cloud based HSM service. So, PKCS11 needs to be made optional and for only users who would like to take extra measures to safeguard the passphrase.
 
 ###Proposed changes in code
+Callback functions as follows will be implemented for each type of protection mechanism:
 
+```
+type protectPassword func(alias string, createNew bool, password string) (status bool, err error)
+
+type retrievePassword func(alias string) (passphrase string, err error)
+
+```
 
 ###Proposed Flow
 
