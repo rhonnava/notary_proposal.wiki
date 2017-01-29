@@ -17,9 +17,9 @@ Background
 
 Currently in Nortary Signer, the signing keys are maintained in memory or are wrapped using password and the cipher text is persisted in a MySQL database. 
 
-However, the password used to AES wrap the private keys is also maintained on the same the same node as an environment variable. 
+However, the password used to AES wrap the private keys is as an environment variable. 
 
-If using the MySQL DB to persist the cipher text, then the storage configruation looks as follows:
+If using the MySQL DB as a key store to persist the wrapped private keys, then the storage configruation looks as follows:
 
 ```
 "storage": {
@@ -29,20 +29,46 @@ If using the MySQL DB to persist the cipher text, then the storage configruation
 }
 
 ```
- - The default_alias field has a value which when concatenated with a string 'NOTARY_SIGNER\_' as 'NOTARY_SIGNER_<DEFAULT_ALIAS_VALUE>' gives the name of the environment varialbe that Notary signer looks for.
- - The Value of this environment variable contains the passphrase used to wrap the private keys and store in the MySQL database.   
-
+ - In cmd/notary-signer/config.go the default_alias field is concatenated with an  envPrefix string 'NOTARY_SIGNER\_' and the resulting string  'NOTARY_SIGNER_<DEFAULT_ALIAS_VALUE>' gives the name of the environment variable that Notary signer looks for in the getEnv function.
+ - The value of this environment variable contains the passphrase used to wrap the signing private keys and store in a key store like MySQL database, etc.   
 
 
 Problem Statement
 -------------
-The above way of protecting private keys is called security by obscurity. The problem with this method is that the private keys on the signer are as secure as the environment variable. Infact, the whole update framework is as secure as this environment variable.
-
-
+With the current method of protecting private keys, the private keys are persisted as AES wrapped cipher text, but the passphrase used to wrap the private key is still available in clear in the environemt. The problem with this method is that the private keys on the signer are as secure as the environment variable. Infact, the whole service is as secure as this environment variable.
 
 
 
 Solution
 -------------
-Proposed Flow
+As we see, there is a need to protect the passphrase. There are several options, but firstly, we need to start with an additional field in the storage configuration to configure the passphrase protection method. Please find below, the same storage configuration example with an additional field 'passphrase_protect_method'.
+
+```
+"storage": {
+	"backend": "mysql",
+	"db_url": "user:pass@tcp(notarymysql:3306)/databasename?parseTime=true",
+	"default_alias": "",
+	"passphrase_protect_method" : "<none/hsm/other future methods>"
+}
+
+```
+
+###Options for protection
+ - None. For backward compatibility of existing keystore DBs. 
+ - HSMs. Hardware security modules have been time tested to be better at safeguarding sensitive data like passphrases from disclosure and from tampering. This would mean integrating with a PKCS11 interface.
+ - Other future methods of protecting pass phrases.
+
+### HSM solution
+PKCS11 is a standard interface to integrate with a wide variety of cryptographic tokens. However, procuring hardware is expensive and also involves more steps to install if not using an a cloud based HSM service. So, PKCS11 needs to be made optional and for only users who would like to put in the extra effort to safeguard the passphrase.
+
+
+###Proposed Flow
+
 ![Proposed flow](https://github.com/rhonnava/notary_proposal/blob/master/NewFlow.png)
+
+Storage configuration will look like this:
+
+
+If passphrase_protect is enabled, then default_alias is ignored.
+Also the HSM configuration is looked for.
+
