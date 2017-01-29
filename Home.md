@@ -29,7 +29,7 @@ If using the MySQL DB as a key store to persist the wrapped private keys, then t
 }
 
 ```
- - In cmd/notary-signer/config.go the default_alias field is concatenated with an  envPrefix string 'NOTARY_SIGNER\_' and the resulting string  '	' gives the name of the environment variable that Notary signer looks for in the getEnv function.
+ - In cmd/notary-signer/config.go the default_alias field is concatenated with an  envPrefix string 'NOTARY_SIGNER\_' and the resulting string  '	NOTARY_SIGNER_<DEFAULT_ALIAS_VALUE>' gives the name of the environment variable that Notary signer looks for in the getEnv function.
  - The value of this environment variable contains the passphrase used to wrap the signing private keys and store in a key store like MySQL database, etc.   
 
 
@@ -67,9 +67,14 @@ Callback functions as follows will be implemented for each type of protection me
 ```
 type protectPassword func(alias string, createNew bool, password string) (status bool, err error)
 
-type retrievePassword func(alias string) (passphrase string, err error)
+
+type retrievePassword func(alias string) (password string, err error)
 
 ```
+
+ - This will be called back in passphraseRetriever function in cmd/notary-signer/config.go to retrieve the password.
+ 
+
 
 ###Proposed Flow
 
